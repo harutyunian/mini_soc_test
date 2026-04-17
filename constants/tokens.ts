@@ -1,0 +1,36 @@
+export const tokens = {
+  color: {
+    primary: '#6A24D2',
+    primaryPressed: '#551FAD',
+    primaryDisabled: '#C4B5E8',
+    surface: '#FFFFFF',
+    surfaceMuted: '#F5F5F6',
+    textPrimary: '#11181C',
+    textSecondary: '#687076',
+    textOnPrimary: '#FFFFFF',
+    border: '#E5E7EB',
+    like: '#E91E8C',
+    iconMuted: '#9BA1A6',
+    overlay: 'rgba(17, 24, 28, 0.45)',
+  },
+  radius: {
+    card: 12,
+    button: 12,
+    pill: 999,
+    input: 12,
+    sm: 8,
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+  },
+  typography: {
+    title: 18,
+    body: 15,
+    caption: 13,
+    name: 16,
+  },
+} as const;

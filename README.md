@@ -1,50 +1,71 @@
-# Welcome to your Expo app 👋
+# Mecenate — лента публикаций (тестовое задание)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Мобильное приложение на **React Native + Expo**: экран ленты постов от подписок для платформы Mecenate (аналог Patreon/Boosty).
 
-## Get started
+## Стек
 
-1. Install dependencies
+- TypeScript, **Expo Router** (stack: `index` + `modal`)
+- **TanStack React Query** — серверное состояние: бесконечная лента (`useInfiniteQuery`), pull-to-refresh, повтор при ошибке
+- **MobX** — клиентский store с `userId` для заголовка `Authorization: Bearer` (без дублирования кэша постов)
+- **@shopify/flash-list** — виртуализация списка (v2, рассчитан на New Architecture)
+- Дизайн-токены: [`constants/tokens.ts`](constants/tokens.ts)
+- **Удалённые изображения**: [`components/ui/remote-image.tsx`](components/ui/remote-image.tsx) — заголовки запроса, `recyclingKey` для списка, отказ от `.webm`/видео-URL как «картинки», запасной плейсхолдер при ошибке
+
+## Архитектура (кратко)
+
+```
+app/
+  index.tsx          → точка входа, реэкспорт экрана ленты
+  _layout.tsx        → QueryClientProvider + навигация
+features/feed/
+  screens/           → экран ленты (FlashList)
+  components/        → карточка поста, ошибка, paid-заглушка
+  hooks/             → useFeedInfiniteQuery
+lib/api/             → HTTP-клиент и DTO под OpenAPI
+lib/query/keys.ts    → ключи React Query (единая точка)
+stores/              → MobX AuthStore
+providers/           → провайдеры приложения
+```
+
+## Запуск
+
+1. Установите зависимости:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. (Необязательно) Скопируйте переменные окружения:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Отредактируйте `.env` при необходимости.
+
+3. Запустите Metro:
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+4. Откройте приложение в **Expo Go** (сканирование QR-кода) или в симуляторе iOS/Android.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+**Замечание:** FlashList v2 ориентирован на **New Architecture** (`newArchEnabled` в `app.json`). При отключении новой архитектуры список может работать некорректно — используйте FlashList v1 или FlatList.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Переменные окружения
 
-## Get a fresh project
+| Переменная | Описание | Значение по умолчанию |
+|------------|----------|------------------------|
+| `EXPO_PUBLIC_API_BASE_URL` | Базовый URL API | `https://k8s.mectest.ru/test-app` |
+| `EXPO_PUBLIC_USER_ID` | UUID пользователя для заголовка `Authorization: Bearer` | Встроенный тестовый UUID в коде |
 
-When you're ready, run:
+Бэкенд принимает **любой валидный UUID** в качестве Bearer-токена.
 
-```bash
-npm run reset-project
-```
+## API
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Спецификация: [OpenAPI](https://k8s.mectest.ru/test-app/openapi.json).
 
-## Learn more
+## Лицензия
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Private / учебный проект.
