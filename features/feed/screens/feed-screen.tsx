@@ -1,19 +1,27 @@
 import { FlashList } from '@shopify/flash-list';
 import { observer } from 'mobx-react-lite';
-import { useCallback, useMemo } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { FeedError } from '@/features/feed/components/feed-error';
 import { PostCard } from '@/features/feed/components/post-card';
+import { SegmentedControl } from '@/features/feed/components/segmented-control';
 import { useFeedInfiniteQuery } from '@/features/feed/hooks/use-feed-infinite-query';
+import type { FeedTierUi } from '@/features/feed/stores/feed-ui-store';
+import { FeedUiStore } from '@/features/feed/stores/feed-ui-store';
 import { tokens } from '@/constants/tokens';
 import { useAuthStore } from '@/contexts/auth-store-context';
 import type { Post } from '@/lib/api/types';
 import type { ListRenderItem } from '@shopify/flash-list';
+import { queryKeys } from '@/lib/query/keys';
 
 function FeedScreenInner() {
   const { userId } = useAuthStore();
+  const feedUiStore = useState(() => new FeedUiStore())[0];
+  const queryClient = useQueryClient();
+  const tier = feedUiStore.tier;
   const {
     data,
     isPending,
@@ -23,13 +31,14 @@ function FeedScreenInner() {
     hasNextPage,
     isFetchingNextPage,
     isRefetching,
-  } = useFeedInfiniteQuery(userId);
+  } = useFeedInfiniteQuery(userId, tier);
 
   const posts = useMemo(() => data?.pages.flatMap((p) => p.posts) ?? [], [data]);
 
   const onRefresh = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.feed.all });
     refetch();
-  }, [refetch]);
+  }, [queryClient, refetch]);
 
   const onEndReached = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -86,7 +95,21 @@ function FeedScreenInner() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Лента</Text>
+        <View style={styles.headerTopRow}>
+          <Text style={styles.headerTitle}>Лента</Text>
+        </View>
+        <View style={styles.headerBottomRow}>
+          <SegmentedControl<FeedTierUi>
+            value={tier}
+            onChange={(next) => feedUiStore.setTier(next)}
+            accessibilityLabel="Фильтр ленты"
+            options={[
+              { value: 'all', label: 'Все' },
+              { value: 'free', label: 'Бесплатно' },
+              { value: 'paid', label: 'Платно' },
+            ]}
+          />
+        </View>
       </View>
       <FlashList
         style={styles.list}
@@ -97,8 +120,14 @@ function FeedScreenInner() {
         onEndReachedThreshold={0.4}
         ListEmptyComponent={ListEmpty}
         ListFooterComponent={ListFooter}
-        refreshing={isRefetching && !isFetchingNextPage}
-        onRefresh={onRefresh}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching && !isFetchingNextPage}
+            onRefresh={onRefresh}
+            tintColor={tokens.color.primary}
+            colors={[tokens.color.primary]}
+          />
+        }
         contentContainerStyle={posts.length === 0 ? styles.emptyList : styles.listContent}
         accessibilityLabel="Лента публикаций"
         drawDistance={250}
@@ -118,6 +147,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: tokens.spacing.lg,
     paddingVertical: tokens.spacing.md,
     backgroundColor: tokens.color.surfaceMuted,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerBottomRow: {
+    marginTop: tokens.spacing.sm,
   },
   headerTitle: {
     fontSize: 22,
